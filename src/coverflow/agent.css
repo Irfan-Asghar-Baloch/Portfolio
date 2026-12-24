@@ -1,0 +1,180 @@
+/* Professional conversational dock: the site stays visible during navigation. */
+#ask-launch{display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;box-shadow:0 12px 40px #0005;border-radius:36px}
+#ask-launch img{width:37px;height:37px;border-radius:50%;object-fit:cover;object-position:50% 18%;background:#20403e;border:1px solid #75cfc0}
+#ask-launch .agent-online,.agent-status-dot,.agent-kicker i{width:7px;height:7px;background:#80d8c8;border-radius:50%;display:inline-block;box-shadow:0 0 10px #80d8c888;flex:none}
+#assistant.agent-dock{position:fixed;right:22px;bottom:22px;width:390px;max-height:calc(100dvh - 44px);display:flex;flex-direction:column;gap:0;padding:0;border:1px solid #3a5758;background:#111b20;color:#edf6f5;border-radius:20px;overflow:hidden;box-shadow:0 24px 80px #0007;z-index:1001}
+#assistant[hidden]{display:none!important}
+#assistant .agent-header{padding:16px 17px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #ffffff13}
+.agent-kicker{display:flex;align-items:center;gap:6px;font-size:8px;letter-spacing:1.3px;color:#9ec2bb;margin-bottom:4px}.agent-header strong{font-size:20px;letter-spacing:-.5px}.agent-head-actions{display:flex;gap:6px;align-items:center}.agent-head-actions button{font-size:11px!important;padding:7px 9px!important;background:#243236!important;border:1px solid #ffffff15!important;border-radius:7px;color:#e5efee!important}.agent-head-actions #ask-close{font-size:21px!important;padding:1px 9px!important}
+.agent-scene{height:222px;min-height:138px;flex-shrink:1;position:relative;overflow:hidden;background:radial-gradient(ellipse at 60% 48%,#335154 0%,#1c282f 42%,#10181e 85%);perspective:650px}
+.agent-scene:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 46%,#111b20b8 80%,#111b20 100%)}
+.agent-depth{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;transform:rotateY(var(--ay,0deg)) rotateX(var(--ax,0deg));transition:transform .35s ease-out;transform-style:preserve-3d}
+.agent-depth img{width:245px;height:275px;object-fit:contain;object-position:center top;filter:drop-shadow(0 7px 15px #0005);transform:translateZ(15px);margin-top:2px}
+.agent-scene-top{position:absolute;z-index:2;top:11px;left:12px;display:flex;gap:6px;align-items:center;font-size:10px;color:#b8d2ce;background:#0d171cbd;border:1px solid #ffffff14;border-radius:30px;padding:6px 9px}
+.agent-caption{position:absolute;z-index:2;bottom:8px;left:15px;right:15px;text-align:center;font-size:12px;line-height:1.45;text-shadow:0 1px 6px #000;max-height:68px;overflow:auto;color:#f6fbfa}
+.agent-wave{position:absolute;right:12px;top:14px;display:flex;gap:3px;align-items:center;height:18px;z-index:2}.agent-wave i{height:4px;width:2px;border-radius:3px;background:#81daca}.speaking .agent-wave i{animation:agent-wave .7s ease-in-out infinite alternate}.speaking .agent-wave i:nth-child(2n){animation-delay:.18s}.speaking .agent-wave i:nth-child(3n){animation-delay:.34s}.speaking .agent-depth img{animation:agent-breathe 4s ease-in-out infinite}.listening .agent-status-dot{animation:agent-wave 1s infinite alternate}@keyframes agent-wave{to{height:16px;opacity:.65}}@keyframes agent-breathe{50%{transform:translateZ(15px) translateY(-2px) scale(1.012)}}
+.agent-tourbar{display:flex;gap:7px;align-items:center;padding:10px 14px;border-bottom:1px solid #ffffff13}.agent-tourbar button{border:1px solid #ffffff22;border-radius:7px;padding:7px 10px;color:#dce9e6;background:#213239;font-size:11px;font-weight:600;white-space:nowrap}.agent-tourbar .agent-primary{background:#79cbbb;color:#10221f;border-color:#79cbbb}.agent-tourbar span{margin-left:auto;color:#9bb3b2;font-size:10px;white-space:nowrap}.agent-location{padding:8px 15px;color:#8ad1c4;font-size:10px;border-bottom:1px solid #ffffff0d}
+#assistant #chat{height:auto;flex:1;min-height:80px;max-height:178px;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px;scrollbar-width:thin}
+#assistant .response,#assistant .user-message{font-size:12px;line-height:1.55;margin:0;border-radius:10px;padding:9px 11px;max-width:95%}#assistant .response{background:#223137;color:#edf6f5;border:1px solid #ffffff0e}#assistant .user-message{background:#36665e;color:#fff;align-self:flex-end}#assistant .response a{color:#9ee4d6;font-size:11px;display:inline-block;margin-top:6px}
+#assistant .prompts{padding:4px 14px 8px;display:flex;gap:5px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}#assistant .prompts button{white-space:nowrap;border:1px solid #4a6568;background:transparent;color:#b9d7d2;border-radius:20px;font-size:10px;padding:6px 9px}
+#assistant #ask-form{display:flex;align-items:center;gap:7px;padding:9px 13px;border-top:1px solid #ffffff13}#assistant #ask-form input{background:#1a2a30;border:1px solid #38545a;color:#edf6f5;border-radius:9px;min-width:0;flex:1;padding:10px;font-size:12px}#assistant #ask-form button{background:#79cbbb;color:#10221f;border:0;border-radius:9px;min-width:34px;height:36px;display:grid;place-items:center}#assistant #agent-mic{background:#26383e!important;color:#c2e7e1!important;border:1px solid #3d565a!important}#assistant #agent-mic[aria-pressed=true]{background:#79cbbb!important;color:#10221f!important}
+#assistant .agent-disclosure{display:block;padding:0 14px 12px;color:#8a9d9e;font-size:9px;text-align:center}
+.agent-target{outline:2px solid #81daca66;outline-offset:5px;transition:outline-color 1s}
+@media(min-width:1100px){body.agent-open main,body.agent-open footer{width:calc(100% - 420px);transition:width .3s ease}body.agent-open .hero .wrap{gap:12px}body.agent-open .wrap{width:calc(100% - 46px)}}
+@media(max-width:600px){#assistant.agent-dock{right:8px;bottom:8px;width:calc(100% - 16px);max-height:74dvh}.agent-scene{height:180px}.agent-depth img{width:200px;height:230px}#assistant #chat{max-height:120px}.agent-caption{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.agent-depth,.agent-depth img,.agent-wave i,.agent-status-dot{animation:none!important;transform:none!important}body.agent-open main{transition:none!important}}
+
+/* Rigged presenter, integrated into the portfolio guide rather than a separate page. */
+#assistant.agent-dock{width:470px;max-height:calc(100dvh - 30px);bottom:15px;right:15px;border-radius:17px}
+.agent-scene{height:390px;min-height:230px;flex-shrink:0;position:relative;background:radial-gradient(ellipse at 50% 43%,#263c40 0%,#14272c 48%,#0f191e 90%);perspective:none}
+.agent-depth{position:absolute;inset:0 0 50px;transform:none!important;display:block}
+#rig-canvas{width:100%;height:100%;display:block;cursor:grab;touch-action:none;outline-offset:-4px}
+#rig-canvas:active{cursor:grabbing}
+.rig-loader{position:absolute;inset:0;display:grid;place-items:center;color:#99b9b5;font-size:13px;background:#17282d}
+.rig-ready .rig-loader{display:none}.agent-scene:after{background:linear-gradient(transparent 70%,#111b20b8 90%,#111b20 100%)}
+.agent-caption{background:#0f191ee0;border:1px solid #47605c60;border-radius:8px;padding:8px 10px;max-height:54px;bottom:8px;font-size:12px;min-height:32px}
+.rig-controls{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 11px 3px}
+.rig-controls [role=group]{display:flex;gap:4px}.rig-controls button{font:600 12px inherit;border:1px solid #3a5354;background:#1c2c30;color:#b9d9d1;padding:7px 9px;border-radius:7px;cursor:pointer}
+.rig-controls button.selected{background:#2c5751;color:#e6f8f4;border-color:#7cc9b8}.rig-controls button:hover{border-color:#80cfbf}.rig-note{color:#98b4b0;font-size:11px;padding:3px 13px 6px;border-bottom:1px solid #ffffff15}
+#assistant .agent-header{padding:12px 15px}.agent-tourbar{padding:7px 13px}.agent-location{padding:6px 13px}#assistant #chat{max-height:130px;min-height:65px;padding:9px 13px}#assistant .agent-disclosure{font-size:10px;padding-bottom:8px}
+@media(min-width:1100px){body.agent-open main,body.agent-open footer{width:calc(100% - 495px)}}
+@media(max-height:850px) and (min-width:601px){.agent-scene{height:clamp(270px,calc(100dvh - 440px),390px)}#assistant #chat{max-height:100px}.agent-header strong{font-size:18px}}
+@media(max-width:600px){#assistant.agent-dock{width:calc(100% - 16px);right:8px;bottom:8px;max-height:92dvh}.agent-scene{height:clamp(230px,calc(100dvh - 422px),345px);min-height:210px}.rig-controls button{padding:6px 7px}.agent-caption{font-size:11px}#assistant #chat{max-height:90px;min-height:50px}.rig-note{font-size:10px}}
+@media(min-width:1100px){body.agent-open .hero h1{font-size:clamp(46px,4.1vw,62px)}body.agent-open .hero h2{font-size:clamp(24px,2.6vw,34px)}body.agent-open .hero-inner{grid-template-columns:1.15fr .85fr}body.agent-open .hero-content{padding-top:35px}.hero-actions #meet-rig{font-size:13px}}
+.rig-controls button{font-family:inherit;font-weight:600;font-size:12px}
+
+/* A calm conversational stage, rather than an orbit or model inspection widget. */
+#assistant.agent-dock{width:min(820px,calc(100vw - 36px));right:18px;bottom:18px;max-height:calc(100dvh - 36px);background:#10191e;border-color:#365052;box-shadow:0 24px 85px #0009;border-radius:18px}
+#assistant .agent-header{padding:17px 20px}
+.agent-kicker{font-size:11px;letter-spacing:1.05px}
+.agent-header strong{font-size:22px}
+.agent-head-actions button{font-size:13px!important;padding:9px 12px!important}
+.digital-stage{display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);min-height:0;overflow:hidden}
+.digital-dialogue{min-width:0;display:flex;flex-direction:column;border-right:1px solid #ffffff12;background:#132025}
+.digital-presenter{min-width:0;display:flex;flex-direction:column;background:#10191e}
+.agent-scene{height:clamp(300px,52vh,510px);min-height:260px;flex-shrink:1;background:radial-gradient(ellipse at 65% 35%,#273d40 0%,#15262b 49%,#10191e 80%)}
+.agent-depth{inset:9px 0 58px}
+#rig-canvas{cursor:default;touch-action:pan-y}
+.agent-scene-top{font-size:12px;top:12px;left:12px}
+.agent-caption{font-size:14px;line-height:1.45;max-height:60px;bottom:9px;background:#111c21ed;padding:9px 12px}
+.agent-tourbar{padding:13px 14px;flex-wrap:wrap;gap:8px}
+.agent-tourbar button{font-size:13px;padding:8px 12px}
+.agent-tourbar span{font-size:11px}
+.agent-location{padding:11px 14px;font-size:12px}
+#assistant #chat{max-height:none;height:0;min-height:170px;flex:1;padding:16px 14px;gap:10px}
+#assistant .response,#assistant .user-message{font-size:14px;padding:11px 12px}
+#assistant .response a{font-size:12px}
+#assistant .prompts{flex-wrap:wrap;overflow:visible;padding:10px 14px 12px;gap:6px}
+#assistant .prompts button{font-size:12px;padding:7px 9px}
+#assistant #ask-form{padding:12px 14px}
+#assistant #ask-form input{font-size:14px}
+.rig-controls{padding:11px 12px 6px}
+.rig-controls button{font-size:12px;padding:7px 9px}
+.rig-note{padding:3px 13px 12px;font-size:11px}
+#assistant .agent-disclosure{font-size:11px;line-height:1.35;margin:0;padding:11px 14px;border-top:1px solid #ffffff13}
+@media(min-width:1570px){body.agent-open main,body.agent-open footer{width:calc(100% - 855px)}}
+@media(max-width:1569px){body.agent-open main,body.agent-open footer{width:100%}body.agent-open .wrap{width:min(var(--max,1170px),calc(100% - 48px))}body.agent-open .hero h1{font-size:clamp(50px,6vw,84px)}body.agent-open .hero h2{font-size:clamp(27px,3vw,36px)}}
+@media(max-width:680px){#assistant.agent-dock{width:calc(100vw - 16px);right:8px;bottom:8px;max-height:94dvh;border-radius:13px}.digital-stage{display:flex;flex-direction:column-reverse;overflow:auto}.digital-dialogue{border:none;min-height:190px}.agent-scene{height:clamp(240px,37vh,385px);min-height:220px}.agent-depth{inset:0 0 54px}#assistant #chat{min-height:94px;max-height:170px;height:110px}.rig-controls{padding:6px 10px}.rig-note{padding-bottom:6px;font-size:10px}#assistant .agent-header{padding:12px}#assistant .agent-header strong{font-size:18px}.agent-kicker{font-size:9px}.agent-caption{font-size:12px;max-height:52px}.agent-tourbar{padding:8px 12px}.agent-location{padding:8px 12px}.agent-tourbar button{font-size:12px}.agent-tourbar span{font-size:10px}#assistant .prompts{padding:6px 12px}#assistant .response,#assistant .user-message{font-size:13px}#assistant #ask-form{padding:8px 12px}}
+@media(min-width:681px){
+ #assistant .digital-stage{height:min(570px,calc(100dvh - 150px));min-height:0}
+ .digital-dialogue,.digital-presenter{min-height:0;overflow:hidden}
+ .digital-presenter .agent-scene{flex:1;height:auto;min-height:0}
+ #assistant #chat{min-height:0;overflow-y:auto}
+ #assistant .agent-caption{min-height:54px;max-height:54px;overflow:hidden}
+}
+
+/* The standing assistant itself is the invitation. It enters the conversation when clicked. */
+#ask-launch.avatar-invitation{
+ position:fixed;right:22px;bottom:19px;z-index:1000;display:flex;flex-direction:column;align-items:center;gap:0;
+ width:145px;height:auto;padding:0;min-width:0;background:transparent;border:0;border-radius:0;box-shadow:none;
+ overflow:visible;isolation:isolate;appearance:none;color:#e5f4f0
+}
+#ask-launch.avatar-invitation[hidden]{display:none!important}
+#ask-launch .launch-figure{display:block;position:relative;isolation:isolate;width:145px;height:234px;pointer-events:none;filter:drop-shadow(0 6px 9px #0007);transition:transform .25s ease}
+#ask-launch:hover .launch-figure,#ask-launch:focus-visible .launch-figure{transform:none}
+#ask-launch .launch-figure:after{content:"";position:absolute;z-index:-1;width:72px;height:11px;bottom:0;left:50%;transform:translateX(-50%);border-radius:50%;background:#75cfc02e;filter:blur(5px)}
+#ask-launch #rig-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;cursor:pointer;touch-action:auto}
+#ask-launch .launch-placeholder{position:absolute;inset:auto 20px 9px;width:86px;height:100px;object-fit:cover;object-position:center top;border-radius:8px;background:#13262a;border:1px solid #478d82;opacity:1}
+#ask-launch.rig-is-ready .launch-placeholder{display:none}
+#ask-launch .launch-label{background:#142b2b;color:#d7f5ee;border:1px solid #5eb9a58c;border-radius:25px;min-height:30px;white-space:nowrap;padding:6px 10px;display:flex;align-items:center;gap:6px;font-size:11px;font-weight:650;box-shadow:0 8px 25px #0005}
+#ask-launch .launch-label .agent-online{width:6px;height:6px}
+#assistant.arriving{animation:assistant-arrive .42s cubic-bezier(.2,.65,.3,1) both;transform-origin:bottom right}
+@keyframes assistant-arrive{from{opacity:0;transform:translate(35px,45px) scale(.88)}to{opacity:1;transform:none}}
+[data-theme="light"] #ask-launch.avatar-invitation{background:transparent;box-shadow:none;border:0}
+[data-theme="light"] #ask-launch .launch-label{background:#185e56;color:#fff}
+@media(max-width:680px){#ask-launch.avatar-invitation{right:11px;bottom:12px;width:114px}#ask-launch .launch-figure{width:110px;height:181px}#ask-launch .launch-label{font-size:10px;padding:5px 8px}}
+@media(prefers-reduced-motion:reduce){#assistant.arriving{animation:none}#ask-launch:hover .launch-figure{transform:none}}
+
+/* Direct digital-human entrance. The avatar is the only visible conversational surface. */
+#assistant.agent-dock{display:none!important}
+#ask-launch.avatar-invitation.is-expanded{
+ width:clamp(280px,31vw,465px);right:clamp(12px,2.4vw,40px);bottom:38px;
+ height:auto;padding:0;cursor:pointer;outline-offset:2px;
+ transform:none;animation:none
+}
+#ask-launch.avatar-invitation.is-expanded .launch-figure{
+ width:100%;height:clamp(330px,48vh,510px);filter:drop-shadow(0 10px 18px #0004);
+ transform:none!important
+}
+#ask-launch.avatar-invitation.is-expanded .launch-figure:after{display:none}
+#ask-launch.avatar-invitation.is-expanded .launch-label{display:none}
+#ask-launch.avatar-invitation.is-expanded #rig-canvas{mask-image:linear-gradient(#000 93%,transparent 100%);-webkit-mask-image:linear-gradient(#000 93%,transparent 100%)}
+/* In both directions the 3D camera draws the body in one fixed stage (no CSS scale). */
+#ask-launch.is-traveling .launch-figure{transform:none!important;transition:none!important}
+#ask-launch.is-traveling{cursor:default}
+#ask-launch.avatar-invitation.is-expanded.is-traveling #rig-canvas{mask-image:linear-gradient(#000 97%,transparent 100%);-webkit-mask-image:linear-gradient(#000 97%,transparent 100%)}
+#ask-launch:focus-visible:not(:hover) .launch-figure{transform:none}
+.avatar-controls{position:fixed;z-index:1002;right:clamp(22px,3vw,52px);bottom:12px;display:flex;align-items:center;gap:6px}
+.avatar-controls[hidden]{display:none!important}
+.avatar-controls button{width:32px;height:32px;padding:0;display:grid;place-items:center;color:#b5e9de;background:#142725e8;border:1px solid #5e9e8f80;border-radius:50%;box-shadow:0 4px 12px #0003;cursor:pointer}
+.avatar-controls button:hover{border-color:#8ae3cc;color:#fff}
+.avatar-controls .sound-off{display:none}
+.avatar-controls button[aria-pressed=true] .sound-off{display:block}
+.avatar-controls button[aria-pressed=true] .sound-on{display:none}
+.avatar-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:680px){
+ #ask-launch.avatar-invitation.is-expanded{right:4px;bottom:34px;width:min(300px,65vw)}
+ #ask-launch.avatar-invitation.is-expanded .launch-figure{height:clamp(240px,43vh,350px)}
+ .avatar-controls{right:12px;bottom:8px}
+}
+@media(prefers-reduced-motion:reduce){#ask-launch.avatar-invitation.is-expanded{animation:none}}
+
+/* Only compact voice controls sit beneath the human; never a chat panel. */
+.avatar-status{font:500 11px/1.35 system-ui,sans-serif;max-width:min(215px,48vw);padding:6px 10px;border-radius:12px;background:#142725ee;color:#d9f2ed;border:1px solid #54887f66;box-shadow:0 3px 12px #0002;text-align:right}
+#avatar-mic{width:39px;height:39px;background:#214d46ee;border-color:#72cabc;color:#c7ffed}
+#avatar-mic[aria-pressed=true]{background:#a73a3d;color:white;border-color:#ff9e9e;animation:mic-listening 1.4s ease-out infinite}
+.avatar-status[data-mode=listening]{color:#ffcece;border-color:#f17e8580}
+.avatar-status[data-mode=speaking]{color:#c1f8e2;border-color:#7be2c280}
+@keyframes mic-listening{0%,100%{box-shadow:0 0 0 0 #f17e8555}65%{box-shadow:0 0 0 7px #f17e8500}}
+@media(prefers-reduced-motion:reduce){#avatar-mic[aria-pressed=true]{animation:none}}
+@media(max-width:680px){.avatar-status{max-width:46vw;font-size:10px;padding:5px 7px}}
+
+/* Option 3: waist-up, free-standing digital presenter. Fixed camera; no CSS scale or walking illusion. */
+#ask-launch.avatar-invitation{width:146px;}
+#ask-launch .launch-figure{width:146px;height:160px;transition:none}
+#ask-launch .launch-placeholder{inset:4px;width:auto;height:auto;background:none;border:0;border-radius:10px;opacity:.95}
+#ask-launch .launch-figure:after{display:none}
+#ask-launch.avatar-invitation.is-expanded{width:clamp(315px,32vw,495px);bottom:45px}
+#ask-launch.avatar-invitation.is-expanded .launch-figure{height:clamp(335px,48vh,490px);filter:drop-shadow(0 8px 15px #0005)}
+#ask-launch.avatar-invitation.is-expanded #rig-canvas{mask-image:none;-webkit-mask-image:none}
+.avatar-subtitle{position:absolute;bottom:47px;right:0;max-width:min(340px,80vw);width:max-content;white-space:normal;padding:7px 12px;background:#101b20e8;color:#e5f6f0;border:1px solid #41615e75;border-radius:7px;font:500 13px/1.4 system-ui,sans-serif;text-align:center;box-shadow:0 3px 14px #0003;pointer-events:none}
+.avatar-subtitle[hidden]{display:none}
+@media(max-width:680px){
+ #ask-launch.avatar-invitation{width:114px}
+ #ask-launch .launch-figure{width:112px;height:126px}
+ #ask-launch.avatar-invitation.is-expanded{right:3px;bottom:43px;width:min(310px,70vw)}
+ #ask-launch.avatar-invitation.is-expanded .launch-figure{height:clamp(240px,41vh,340px)}
+ .avatar-status{max-width:36vw}
+}
+/* Keep caption below the gesture area and the original profile portrait quiet while the assistant speaks. */
+.hero .avatar-panel{transition:opacity .3s ease}
+.presenter-open .hero .avatar-panel{opacity:.26}
+#ask-launch.avatar-invitation.is-expanded{bottom:78px;right:clamp(8px,1.5vw,24px)}
+@media(max-width:680px){#ask-launch.avatar-invitation.is-expanded{bottom:70px;right:3px}}
+@media(prefers-reduced-motion:reduce){.hero .avatar-panel{transition:none}}
+
+/* The new 3D guide is the only visible human while speaking. */
+.presenter-open .hero .avatar-panel{opacity:0}
+#ask-launch .launch-placeholder{background:none;border:1px solid #47726c55;display:grid;place-content:center;font:600 11px system-ui;color:#a8d5ce}
+#ask-launch .launch-placeholder::after{content:'Loading 3D guide…'}
+#ask-launch.rig-is-ready .launch-placeholder{display:none}

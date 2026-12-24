@@ -1,3 +1,5 @@
+import {APPROACH_MS,RETREAT_MS} from './rig/motion.js';
+import {IrfanRig} from "./rig/real-presenter.js";
 'use strict';
 const $=id=>document.getElementById(id);
 // The pendant cord changes and persists the theme, with reduced-motion support.
@@ -17,7 +19,7 @@ function initializeTheme(){
  }
  function persist(theme){
   update(theme);
-  try{localStorage.setItem('portfolio-theme',theme)}catch{/* Theme still works without storage. */}
+
  }
  update(root.dataset.theme);
  toggle.addEventListener('click',()=>{
@@ -326,18 +328,191 @@ function mute(){voiceRun++;introAudio.pause();introAudio.currentTime=0;setVoice(
 async function startVoice(){const token=++voiceRun;introAudio.currentTime=0;setVoice(true);captions();try{await introAudio.play();if(token!==voiceRun)return;captions()}catch{if(token!==voiceRun)return;setVoice(false);$('transcript').textContent=lines.join(' ')+' (Audio playback unavailable.)'}}
 introAudio.addEventListener('timeupdate',captions);introAudio.addEventListener('ended',()=>{setVoice(false);$('transcript').textContent='Introduction complete. Click unmute to replay.'});$('intro-btn').onclick=()=>playing?mute():startVoice();window.addEventListener('pagehide',()=>introAudio.pause());
 const menu=$('menu');menu.onclick=()=>{const open=$('navlinks').classList.toggle('open');menu.setAttribute('aria-expanded',String(open))};$('navlinks').addEventListener('click',()=>{$('navlinks').classList.remove('open');menu.setAttribute('aria-expanded','false')});
-const assistant=$('assistant'),launch=$('ask-launch'),chat=$('chat');function openChat(open){assistant.hidden=!open;launch.setAttribute('aria-expanded',String(open));if(open)$('ask-input').focus();else launch.focus()}launch.onclick=()=>openChat(assistant.hidden);$('ask-close').onclick=()=>openChat(false);assistant.addEventListener('keydown',e=>{if(e.key==='Escape')openChat(false)});
-function answer(q){
- const t=q.toLowerCase();
- const caseIndex=[/datainsight|csv|salon/,/ehr demo|demo agent|meeting/,/llm support|support api/,/enterprise mis|payroll|attendance/,/emr|claim|hl7/,/maxchat|messaging/].findIndex(pattern=>pattern.test(t));
- if(caseIndex>=0){const p=projects[caseIndex];return [p.name+': '+p.problem+' '+p.contribution+' '+p.value+' Proposed validation: '+p.validation,p.demo||'#work']}
- if(/fde|forward deploy|approach|discover|delivery|stakeholder/.test(t))return ['Irfan is a Full Stack AI Engineer aspiring to Forward Deployed Engineering. His intended approach: understand the users and workflow, design around business constraints, build a practical solution, then deploy, validate and iterate with feedback.','#approach'];
- if(/roi|metric|measur|impact|results/.test(t))return ['Case studies describe business value enabled and proposed success measures. Verified ROI, time savings or performance improvements have not been published; I will not invent them.','#work'];
- if(/project|business problem|case stud|agent/.test(t))return ['Selected challenges include salon data analysis (DataInsightLab), connected EHR demonstrations (in development), structured support requests, enterprise MIS operations, claims data validation and real-time communication.','#work'];
- if(/experience|maxremind|role/.test(t))return ['Irfan has 2+ years of professional .NET experience at MaxRemind, contributing to enterprise and healthcare workflows, and an additional AI engineering role. FDE is his career direction, not a current job title.','#experience'];
- if(/skill|stack|python|react|sql|backend/.test(t))return ['His toolkit connects enterprise integration, AI automation, user-facing delivery and reliable data workflows using ASP.NET Core, Python, FastAPI, React, SQL Server, LLMs and RAG.','#expertise'];
- if(/contact|hire|email|linkedin/.test(t))return ['Please contact Irfan directly to discuss a role, availability or a business workflow worth solving.','#contact'];
- return ['I don’t have verified information for that question. Ask about Irfan’s projects, delivery approach, capabilities or experience.','#about'];
+const voiceScripts = {"greeting":"Welcome! I'm Irfan's digital portfolio guide.","welcome":"Welcome! I'm Irfan's digital portfolio guide. Ask about a project, his engineering experience, or let me take you on a guided tour.","approach":"Irfan's delivery approach starts with understanding the business problem. Then he designs, builds, validates, and improves solutions with user feedback.","data":"Data Insight Lab helps salon owners turn booking spreadsheets into useful business insights. It cleans and validates records, then presents an analytics report.","ehr":"The E H R demo agent connects meeting interactions, voice playback, and screen sharing. Automated login and navigation are still in development.","skills":"Irfan combines dot net, Python, React, SQL Server, and applied AI. His focus is connecting reliable software with practical business needs.","experience":"Irfan has over two years of professional dot net experience at Max Remind, with enterprise and healthcare workflows and an additional AI engineering role.","support":"The L L M support API extracts intent from support requests, retrieves relevant context, and returns structured responses with validation and error handling.","mis":"Enterprise M I S connects attendance, payroll, and operations through backend APIs and SQL workflows. The goal is consistent business processing and reporting.","claims":"For E M R and claims, Irfan contributed to Excel import validation, duplicate checks, data mapping, and H L seven processing.","chat":"Max Chat supports real-time messaging with dot net communication APIs, Signal R events, database workflows, and application integration.","contact":"You can contact Irfan through email, LinkedIn, or WhatsApp. His portfolio includes the direct links, and he welcomes technical and career conversations.","unknown":"I don't have verified information for that question. Ask about Irfan's projects, skills, delivery approach, or experience. I won't invent details."};
+const dock=$('assistant'),launch=$('ask-launch'),chat=$('chat'),scene=$('agent-scene'),input=$('ask-input');
+const labels={home:'Introduction',work:'Case studies',approach:'Delivery approach',expertise:'Expertise',experience:'Experience',about:'About Irfan',contact:'Contact'};
+const topics={
+ welcome:{section:'home'},approach:{section:'approach'},data:{section:'work',project:0},ehr:{section:'work',project:1},
+ skills:{section:'expertise'},experience:{section:'experience'},support:{section:'work',project:2},mis:{section:'work',project:3},
+ claims:{section:'work',project:4},chat:{section:'work',project:5},contact:{section:'contact'},unknown:{}
+};
+const projectKeys=['data','ehr','support','mis','claims','chat'];
+const tourOrder=['welcome','approach','data','ehr','skills','experience','contact'];
+let micMode='idle',recognition=null,recognitionEpoch=0,micTimeout=null,browserVoiceConsent=false,voiceQueue=[];
+let voiceOn=false, player=null, currentKey='welcome', tourIndex=-1, tourTimer=null, serial=0, lastProject=null, voiceLead=0, userMuted=false, avatarExpanded=false;
+const canvas=$('rig-canvas');
+const rig=new IrfanRig(canvas,scene,()=>({playing:!!player&&!player.paused&&!player.ended&&(player.currentTime>=voiceLead),listening:micMode==='listening',key:currentKey,time:Math.max(0,(player?.currentTime||0)-voiceLead)}));
+rig.view('full');rig.show();
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+function state(label,mode=''){const sub=$('avatar-subtitle');if(sub)sub.hidden=mode!=='speaking'; const status=$('avatar-status');const message=label==='Ready to guide you'?'Tap mic to ask':label;if(status.textContent!==message)status.textContent=message;status.dataset.mode=mode; $('agent-state').textContent=label;scene.classList.toggle('speaking',mode==='speaking');scene.classList.toggle('listening',mode==='listening'); }
+function halt(){voiceQueue=[];serial++;clearTimeout(tourTimer);tourTimer=null;if(player){player.pause();player.onended=null;player.onerror=null;player=null}voiceLead=0;state('Ready to guide you')}
+function endTour(){tourIndex=-1;$('agent-tour').hidden=false;$('agent-next').hidden=true;$('agent-stop').hidden=true;$('agent-progress').textContent='6 case studies'}
+function updateAvatarVoice(){const b=$('avatar-mute');b.setAttribute('aria-pressed',String(!voiceOn));b.setAttribute('aria-label',voiceOn?'Mute avatar voice':'Enable avatar voice');b.title=voiceOn?'Mute avatar voice':'Enable avatar voice';}
+let avatarMoving=false,dockRect=null;
+function rememberDock(){
+ const r=canvas.getBoundingClientRect();
+ return {width:r.width,height:r.height,right:innerWidth-r.right,bottom:innerHeight-r.bottom};
 }
-function ask(q){if(!q.trim())return;chat.append(el('div','user-message',q.trim()));const [text,url]=answer(q),r=el('div','response',text);if(url.startsWith('#')){const a=el('a','text-link','Explore section ↗');a.href=url;a.onclick=()=>openChat(false);r.append(document.createElement('br'),a)}else r.append(document.createElement('br'),link('Open live demo ↗',url,'text-link'));chat.append(r);$('prompts').hidden=true;chat.scrollTop=chat.scrollHeight}
-$('ask-form').onsubmit=e=>{e.preventDefault();ask($('ask-input').value);$('ask-input').value=''};$('prompts').addEventListener('click',e=>{if(e.target.tagName==='BUTTON')ask(e.target.textContent)});
+function dockInStage(){
+ const r=canvas.getBoundingClientRect(),d=dockRect;
+ return {x:(innerWidth-d.right-d.width/2-r.left)/r.width,y:(innerHeight-d.bottom-d.height/2-r.top)/r.height,w:d.width/r.width,h:d.height/r.height};
+}
+function afterTravel(ms,done){if(motion.matches){done();return}setTimeout(()=>requestAnimationFrame(done),ms+70)}
+function openAgent(on){
+ if(avatarMoving||on===avatarExpanded)return;
+ cancelListening();halt();endTour();avatarExpanded=on;document.body.classList.toggle('presenter-open',on);
+ dock.hidden=true;launch.hidden=false;document.body.classList.remove('agent-open');
+ avatarMoving=!motion.matches;launch.classList.add('is-traveling');launch.setAttribute('aria-busy',String(avatarMoving));$('avatar-controls').hidden=true;
+ if(on){
+  // Activate a waist-up, fixed-size speaking stage. The small corner invitation is replaced by the presenter; no walking or zoom.
+  dockRect=rememberDock();launch.classList.add('is-expanded');
+  launch.setAttribute('aria-expanded','true');launch.setAttribute('aria-label','Return avatar to corner');
+  if(playing)mute();rig.show();
+  if(motion.matches)rig.view('presenter');else rig.walk(dockInStage());
+  currentKey='greeting';voiceOn=!userMuted;updateAvatarVoice();
+  if(voiceOn)speak('greeting',serial,{entrance:true});else state('Voice muted');
+  afterTravel(APPROACH_MS,()=>{avatarMoving=false;launch.classList.remove('is-traveling');launch.removeAttribute('aria-busy');$('avatar-controls').hidden=false});
+ }else{
+  // Brief restrained retreat, then restore the small waist-up invitation.
+  if(!motion.matches)rig.retreat(dockInStage());
+  afterTravel(RETREAT_MS,()=>{
+   rig.view('full');rig.show();launch.classList.remove('is-expanded','is-traveling');launch.removeAttribute('aria-busy');
+   launch.setAttribute('aria-expanded','false');launch.setAttribute('aria-label','Talk to Irfan AI');
+   avatarMoving=false;launch.focus({preventScroll:true});
+  });
+ }
+}
+launch.onclick=()=>openAgent(!avatarExpanded);$('meet-rig').onclick=()=>openAgent(true);$('ask-close').onclick=()=>openAgent(false);
+$('avatar-close').onclick=()=>openAgent(false);
+$('avatar-tour').onclick=()=>{if(!avatarExpanded)return;cancelListening();halt();endTour();voiceQueue=tourOrder.slice(1);playVoiceTopic(tourOrder[0])};
+$('avatar-mute').onclick=()=>{cancelListening();voiceOn=!voiceOn;userMuted=!voiceOn;halt();updateAvatarVoice();if(voiceOn)speak('greeting',serial);else state('Voice muted')};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&avatarExpanded)openAgent(false)});
+let rigDrag=null;
+const rigCanvas=$('rig-canvas');
+rigCanvas.addEventListener('pointerdown',e=>{if(dock.hidden)return;rigDrag=e.clientX;rigCanvas.setPointerCapture(e.pointerId)});
+rigCanvas.addEventListener('pointermove',e=>{if(rigDrag===null)return;rig.targetYaw=Math.max(-.17,Math.min(.17,rig.targetYaw+(e.clientX-rigDrag)*.004));rigDrag=e.clientX});
+rigCanvas.addEventListener('pointerup',()=>rigDrag=null);rigCanvas.addEventListener('pointercancel',()=>rigDrag=null);
+rigCanvas.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();rig.targetYaw=Math.max(-.17,Math.min(.17,rig.targetYaw+(e.key==='ArrowRight'?.06:-.06)))}});
+document.querySelectorAll('[data-rig-view]').forEach(b=>b.onclick=()=>rig.view(b.dataset.rigView));
+$('rig-walk').onclick=()=>rig.walk();
+function navigate(topic,detail=false) {
+ if(!topic.section)return;
+ const section=$(topic.section);if(!section)return;
+ if(Number.isInteger(topic.project)){choose(topic.project);lastProject=topic.project;if(detail){detailsOpen=true;renderDetail();$('case-toggle').setAttribute('aria-expanded','true');$('case-toggle').textContent='Hide case study'}}
+ else if(topic.section==='work')lastProject=selected;
+ document.querySelectorAll('.agent-target').forEach(x=>x.classList.remove('agent-target'));const target=Number.isInteger(topic.project)?$('selected-info'):section.querySelector('.section-head')||section.querySelector('h2')||section;
+ target.classList.add('agent-target');setTimeout(()=>target.classList.remove('agent-target'),2300);
+ section.scrollIntoView({behavior:motion.matches?'instant':'smooth',block:'start'});
+ $('agent-location').textContent='Viewing · '+(Number.isInteger(topic.project)?projects[topic.project].name:labels[topic.section]);
+}
+function appendMessage(text,type='response',topic=null){const message=el('div',type,text);if(topic&&Number.isInteger(topic.project)){const p=projects[topic.project];if(p.demo)message.append(document.createElement('br'),link('Open live demo ↗',p.demo,'text-link'));const more=button('View case study',()=>navigate(topic,true),'text-link');more.style.cssText='background:none;border:0;color:#9ee4d6;font-size:11px;text-align:left;padding:5px 0;display:block';message.append(more)}chat.append(message);chat.scrollTop=chat.scrollHeight;}
+function finish(id){if(id!==serial)return;state('Ready to guide you');if(voiceQueue.length&&avatarExpanded){tourTimer=setTimeout(()=>{if(id===serial&&voiceQueue.length)playVoiceTopic(voiceQueue.shift())},750);return}if(tourIndex>=0){tourTimer=setTimeout(()=>{if(id===serial)nextTour()},1200)}}
+function speak(key,id,options={}){$('agent-caption').textContent=voiceScripts[key];if(!voiceOn){state('Voice muted');if(tourIndex>=0)tourTimer=setTimeout(()=>finish(id),Math.max(3500,voiceScripts[key].split(' ').length*250));return}
+ voiceLead=options.entrance&&!motion.matches?APPROACH_MS/1000:0;const audio=new Audio('./voice/'+(voiceLead?key+'-entry':key)+'.mp3');player=audio;state(voiceLead?'Coming forward…':'Preparing voice…');if(voiceLead)$('agent-caption').textContent='Irfan’s AI assistant is joining you…';const chunks=voiceScripts[key].match(/(?:\S+\s*){1,7}/g)||[voiceScripts[key]];
+ const updateCaption=()=>{if(id===serial&&Number.isFinite(audio.duration)&&audio.duration>0){if(audio.currentTime<voiceLead)return;state('Speaking','speaking');const elapsed=Math.max(0,audio.currentTime-voiceLead),duration=Math.max(.1,audio.duration-voiceLead);const n=Math.min(chunks.length-1,Math.floor(elapsed/duration*chunks.length));$('agent-caption').textContent=chunks[n].trim();$('avatar-subtitle').textContent=chunks[n].trim()}};
+ audio.onplaying=()=>{if(id===serial){if(!voiceLead)state('Speaking','speaking');updateCaption()}};audio.ontimeupdate=updateCaption;audio.onended=()=>{$('agent-caption').textContent=voiceScripts[key];finish(id)};audio.onerror=()=>{if(id===serial){state('Voice unavailable · tap mic to retry');if(tourIndex>=0)tourTimer=setTimeout(()=>finish(id),4500)}};audio.play().catch(()=>{if(id===serial){state('Tap unmute to hear reply');if(tourIndex>=0)tourTimer=setTimeout(()=>finish(id),4500)}});
+}
+function respond(key,options={}){halt();currentKey=key;const id=serial,topic=options.topic||topics[key];navigate(topic,options.detail);const text=options.text||voiceScripts[key];$('agent-caption').textContent=voiceScripts[key];appendMessage(text,'response',topic);speak(key,id)}
+function nextTour(){if(tourIndex<0)return;tourIndex++;if(tourIndex>=tourOrder.length){endTour();state('Tour complete');return}$('agent-progress').textContent=(tourIndex+1)+' / '+tourOrder.length;respond(tourOrder[tourIndex])}
+function startTour(){halt();tourIndex=-1;$('agent-tour').hidden=true;$('agent-next').hidden=false;$('agent-stop').hidden=false;tourIndex=0;$('agent-progress').textContent='1 / '+tourOrder.length;respond(tourOrder[0])}
+$('agent-tour').onclick=startTour;$('agent-next').onclick=nextTour;$('agent-stop').onclick=()=>{halt();endTour();state('Tour stopped')};
+$('agent-voice').onclick=()=>{voiceOn=!voiceOn;userMuted=!voiceOn;$('agent-voice').textContent=voiceOn?'Voice on':'Voice off';$('agent-voice').setAttribute('aria-pressed',String(voiceOn));$('agent-voice').title=voiceOn?'Mute voice':'Enable voice';halt();if(voiceOn)speak(currentKey,serial);else{state('Voice muted');if(tourIndex>=0)tourTimer=setTimeout(()=>finish(serial),4500)}};
+function interpret(question){const q=question.toLowerCase().replace(/[^a-z0-9 .]/g,' ');
+ if(/guided tour|start tour|walk me through|show me around|tour shuru/.test(q))return {tour:true};
+ if(/next project|next case|agla project/.test(q))return {key:projectKeys[(selected+1)%projects.length]};
+ if(/previous project|previous case|pichla project/.test(q))return {key:projectKeys[(selected+projects.length-1)%projects.length]};
+ const patterns=[/data\s*insight|csv|salon|booking|pandas/,/ehr|demo agent|screen shar|meeting/,/llm support|support api|gemini|pydantic/,/enterprise mis|\bmis\b|payroll|attendance/,/\bemr\b|claim|hl7/,/max\s*chat|messaging|signalr/];
+ let idx=patterns.findIndex(r=>r.test(q));
+ if(idx<0&&lastProject!==null&&/\b(it|this|that|its|contribution|technolog|demo link|live demo|validation|business value|how does|how did|more detail)\b/.test(q))idx=lastProject;
+ if(idx>=0){const p=projects[idx],detail=/detail|contribution|technical|technology|stack|validation|problem|solution|value|metric|\bhow\b|case study/.test(q);return {key:projectKeys[idx],detail,text:detail?voiceScripts[projectKeys[idx]]+' '+p.contribution+' Proposed validation: '+p.validation:undefined}}
+ if(/fde|forward deploy|approach|discover|delivery|stakeholder|business first/.test(q))return {key:'approach'};
+ if(/experience|maxremind|job|company|professional|years|role|career/.test(q))return {key:'experience'};
+ if(/skill|stack|python|react|sql|backend|\.net|dotnet|expertise|rag/.test(q))return {key:'skills'};
+ if(/contact|hire|email|linkedin|whatsapp|instagram|tiktok|reach|connect/.test(q))return {key:'contact'};
+ if(/cgpa|gpa|education|degree|study|university/.test(q))return {key:'unknown',topic:{section:'about'},text:'Irfan has a BSCS CGPA of 3.96/4.0. Other educational details are not verified in this preview.'};
+ if(/about|who is|introduce|yourself|irfan|hello|\bhi\b/.test(q))return {key:'welcome',topic:{section:'about'},text:'Irfan Asghar is a Full Stack AI Engineer with a foundation in enterprise .NET development, aspiring to Forward Deployed Engineering.'};
+ if(/all project|projects|case studies|business problems|portfolio|work/.test(q))return {key:projectKeys[selected],text:'There are six case studies. '+projects.map(p=>p.name).join(' · ')+'. Here is the selected project: '+voiceScripts[projectKeys[selected]]};
+ if(/roi|results|impact|saving|salary/.test(q))return {key:'unknown',text:'Verified ROI, time savings, salary, or performance measurements have not been published. I won’t invent them.'};
+ return {key:'unknown'};
+}
+function ask(question){const q=question.trim();if(!q)return;halt();endTour();appendMessage(q,'user-message');const r=interpret(q);if(r.tour){startTour();return}respond(r.key,r)}
+$('ask-form').onsubmit=e=>{e.preventDefault();ask(input.value);input.value=''};
+$('prompts').onclick=e=>{if(e.target.tagName==='BUTTON')ask(e.target.textContent)};
+
+
+// Voice-only Q&A: a single explicit microphone session, then local portfolio intent + prerecorded reply.
+// No custom API, transcript logging, storage, or chat messages are used.
+function setMicMode(mode){
+ micMode=mode;const b=$('avatar-mic');b.setAttribute('aria-pressed',String(mode!=='idle'));
+ b.setAttribute('aria-label',mode==='idle'?'Ask aloud':'Stop microphone');b.title=mode==='idle'?'Ask aloud':'Stop microphone';
+}
+function cancelListening(){
+ recognitionEpoch++;clearTimeout(micTimeout);micTimeout=null;const r=recognition;recognition=null;
+ if(r){r.onresult=r.onerror=r.onend=r.onstart=null;try{r.abort()}catch{}}
+ setMicMode('idle');
+}
+function playVoiceTopic(key,opts={}){
+ currentKey=key;navigate(opts.topic||topics[key]||{},opts.detail);speak(key,serial);
+}
+function answerVoice(question){
+ if(!avatarExpanded)return;
+ halt();endTour();const r=interpret(question);
+ // The spoken answer is a verified bundled clip, not generated or invented text.
+ if(r.tour){voiceQueue=tourOrder.slice(1);playVoiceTopic(tourOrder[0]);return}
+ playVoiceTopic(r.key,r);
+}
+function voiceError(code){
+ return ({'not-allowed':'Microphone permission needed','service-not-allowed':'Speech recognition blocked','audio-capture':'No microphone detected','network':'Recognition unavailable · retry','no-speech':'No speech heard · tap mic','language-not-supported':'English speech not supported','aborted':'Tap mic to ask'})[code]||'Could not hear you · try again';
+}
+async function listen(){
+ if(micMode!=='idle'){cancelListening();state('Tap mic to ask');return}
+ if(!avatarExpanded)return;
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){state('Voice input unavailable in this browser');return}
+ halt();endTour();if(playing)mute();const token=++recognitionEpoch;setMicMode('preparing');state('Preparing microphone…');
+ let local=false;
+ try{
+  const probe=new SR();
+  if('processLocally' in probe&&typeof SR.available==='function'){
+   const status=await SR.available({langs:['en-US'],processLocally:true});
+   if(token!==recognitionEpoch||!avatarExpanded)return;
+   local=status==='available';
+   if(status==='downloadable'&&typeof SR.install==='function'&&window.confirm('Download the browser’s English speech-recognition language pack for on-device voice input?')){
+    state('Preparing on-device speech…');local=await SR.install({langs:['en-US'],processLocally:true});
+   }
+  }
+ }catch{local=false}
+ if(token!==recognitionEpoch||!avatarExpanded)return;
+ if(!local&&!browserVoiceConsent){
+  if(!window.confirm('On-device recognition is unavailable. Your browser may send microphone audio to its speech-recognition service. This portfolio does not store audio or transcripts. Continue with browser speech recognition?')){
+   cancelListening();state('Microphone not enabled');return;
+  }
+  browserVoiceConsent=true;
+ }
+ if(token!==recognitionEpoch||!avatarExpanded)return;
+ const r=new SR();recognition=r;r.lang='en-US';r.continuous=false;r.interimResults=false;r.maxAlternatives=3;
+ if(local&&'processLocally' in r)r.processLocally=true;
+ let pending='',failure='';
+ r.onstart=()=>{if(token===recognitionEpoch){setMicMode('listening');state('Listening…','listening');}};
+ r.onresult=e=>{
+  if(token!==recognitionEpoch)return;
+  for(let i=e.resultIndex;i<e.results.length;i++){
+   const result=e.results[i];if(!result.isFinal)continue;
+   const candidates=Array.from(result,a=>a.transcript.trim()).filter(Boolean);
+   pending=candidates.find(q=>{const m=interpret(q);return m.tour||m.key!=='unknown'})||candidates[0]||'';
+   if(pending){state('Preparing reply…');try{r.stop()}catch{}break}
+  }
+ };
+ r.onerror=e=>{if(token!==recognitionEpoch)return;failure=voiceError(e.error);state(failure)};
+ r.onend=()=>{
+  if(token!==recognitionEpoch)return;clearTimeout(micTimeout);micTimeout=null;recognition=null;setMicMode('idle');
+  const question=pending;pending='';
+  if(question){voiceOn=true;userMuted=false;updateAvatarVoice();answerVoice(question)}
+  else state(failure||'No question heard · tap mic');
+ };
+ try{r.start();micTimeout=setTimeout(()=>{if(token===recognitionEpoch){try{r.stop()}catch{cancelListening();state('Tap mic to ask')}}},20000)}
+ catch(e){cancelListening();state(voiceError(e.name==='NotAllowedError'?'not-allowed':'service-not-allowed'))}
+}
+$('avatar-mic').onclick=listen;
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&micMode!=='idle'){cancelListening();state('Tap mic to ask')}});
+window.addEventListener('pagehide',()=>{cancelListening();halt()});
