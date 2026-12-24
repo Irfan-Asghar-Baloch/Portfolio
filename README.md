@@ -1,6 +1,6 @@
 # Irfan Asghar — Engineering Portfolio
 
-A responsive React + Vite portfolio with a charcoal and teal design, featured AI workflow, project filters, grouped expertise, experience and direct contact links.
+A responsive Vite portfolio with a restrained charcoal and teal design, interactive portrait, narrated introduction, draggable 3D coverflow, project details, and portfolio assistant.
 
 ## Local development
 
@@ -21,9 +21,11 @@ Publish `dist` to the existing `gh-pages` branch. The public site uses that bran
 
 ## Content and customization
 
-- `src/App.jsx`: profile, work, expertise, experience and contact details.
-- `src/App.css`: responsive page layout.
-- `src/index.css`: global styles and accessibility defaults.
+- `index.html`: profile, work, expertise, experience, contact and assistant markup.
+- `src/coverflow/app.js`: projects, coverflow, voice captions and curated assistant answers.
+- `src/coverflow/style.css`: responsive layout, perspective and reduced-motion support.
+- `public/avatar.png`, `public/intro.mp3`, `public/data-insight-lab.jpg`: bundled portrait, synthetic voice and verified project frontend screenshot.
+- The previous React source is retained for reference. The new Vite entry uses the approved HTML/CSS/JS preview.
 - `src/assets/profile.png`: original portrait.
 - Employer projects are high-level descriptions; ongoing AI work is labeled.
 - The old PDF is retained in `public` but is not promoted in the redesign. Replace it with an updated CV before adding a download link.
@@ -31,4 +33,4 @@ Publish `dist` to the existing `gh-pages` branch. The public site uses that bran
 
 ## Validation
 
-Production build and ESLint pass. Headless browser checks at 1440px and 390px confirm no horizontal overflow, working project filters, mobile menu navigation and no runtime errors. Desktop and mobile screenshots were reviewed.
+Production build and the new JavaScript entry-point lint pass. Preview desktop controls were tested. The avatar is a perspective-tilted rendered portrait, not a rigged character; the intro uses synthetic audio; assistant answers are curated rather than LLM-generated.
