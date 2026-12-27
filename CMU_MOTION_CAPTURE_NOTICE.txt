@@ -1,0 +1,13 @@
+The data used in this project was obtained from mocap.cs.cmu.edu.
+The database was created with funding from NSF EIA-0196217.
+
+CMU Graphics Lab Motion Capture Database, subject 18, trial 08:
+conversation — explain with hand gestures.
+https://mocap.cs.cmu.edu/search.php?subjectnumber=18&trinum=8
+BVH conversion: Bruce Hahne; mirror: https://github.com/una-dinosauria/cmu-mocap
+Motion data is incorporated into this preview as a transformed, retargeted
+animation, not offered as a standalone motion capture asset for resale.
+CMU's dataset is free to use for all purposes, but direct resale is prohibited.
+Body motion is independent of the portfolio audio; face and individual finger
+motion are not captured from this recording. Head and body turning are damped;
+the motion is resampled, trimmed, blended and time-adapted.

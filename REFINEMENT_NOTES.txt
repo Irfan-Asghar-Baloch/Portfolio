@@ -1,0 +1,72 @@
+LEWIS NEURAL VOICE UPDATE
+- Kokoro-82M-v1.0-ONNX, q8, WASM, voice bm_lewis, speed 0.96.
+- All live speech uses this voice; no Windows or other-voice fallback.
+- Greeting and hero intro are pre-rendered with the same Lewis model for instant playback; other replies are generated in-browser.
+- Worker uses local model/tokenizer/embedding/runtime; no speech API.
+- Generated waveform duration and RMS now drive speech clock and intensity.
+- Model loading and inference take time on slower devices. Lip phonemes and
+  gesture timing are estimated; prior 3D mesh is unchanged.
+- 13 Node regression suites pass. Real browser speech inference, contextual
+  answer playback, stop, navigation, mute and close verified.
+- Original MP3 files are retained only for diagnostic comparisons.
+- No GitHub/live deployment changes.
+
+VOICE CONSISTENCY PATCH — latest changes
+The previous refinement is preserved below as historical notes.
+All live speech (hero intro, greeting, projects, guided tour and contextual Q&A)
+now shares one local VoiceSession. Voice identity, rate, pitch and volume stay
+fixed per page session; missing voice means captions only. The shared session
+prevents simultaneous introduction and agent speech. Prior MP3 files and aligned
+motion are preserved for rig-lab diagnostics, not live replies. Live lip sync is
+now estimated from speech text and word boundaries, including recorded-topic
+replacements. Actual device sound still needs a real Windows Chrome/Edge test.
+All 13 automated Node suites and a simulated-voice Chromium integration pass.
+No live deployment or GitHub changes.
+
+FINAL HUMAN PRESENTER REFINEMENT — based on the 69-second user screen recording
+
+This is a consolidated private refinement of Stage 1–4. The original live site
+and GitHub were not modified. The GLB model, physical clothing geometry, capture
+asset, 13 recorded voice files, and prior phoneme alignment are unchanged.
+
+ISSUE 1 — Captions and new speech
+Preserve original text punctuation, abbreviations and numeric decimals in
+display captions. Speak decimal digits as words ("three point nine six") while
+retaining the original displayed "3.96". Keep original display tokens distinct
+from spoken tokens. A bounded grace clock progresses if browser word boundaries
+are delayed or absent. New synthesized speech remains estimated rather than
+acoustically aligned. Tests: refinement-speech, guide-engine.
+
+ISSUE 2 — Stiff posture and repetitive motion
+Asymmetric resting wrist positions, subtle idle breathing and posture movement,
+sustained conversational hand readiness between strokes, varied semantic dynamic
+gesture planning, controlled finger curl/splay. All prior wrist spacing, velocity,
+bone normalization and settling constraints retained. Tests: refinement-motion,
+body-engine, motion.
+
+ISSUE 3 — Facial expression and eye engagement
+Use active body emphasis to drive brow, smile and small head nods during new
+answers as well as recorded speech. Slightly relaxed idle eye openness and
+phrase-pause blink timing. Existing lip shape/closure constraints preserved.
+Tests: refinement-face, facial-engine.
+
+ISSUE 4 — Entry and return
+1.1-second gradual camera framing, depth transition, alternating shoulder,
+hip and arm counter-motion; reverse on minimize. This is an upper-body animation,
+not genuine full-body foot motion capture. Reduced motion supported.
+Tests: refinement-travel, body-engine, controller.
+
+ISSUE 5 — Interface and navigation
+Transparent model scene; compact light/dark-aware voice controls; optional
+disclosure for topic/example selectors and guided tour; no chat box. Desktop
+>=1100px uses separate presenter rail, freeing portfolio project/links area.
+Project navigation targets the selected case study rather than just the section
+heading. CGPA directs to the actual profile metrics. Mobile uses a compact
+floating presenter with scrollable controls; it can still overlay content.
+
+No new backend, paid service, plugin or conversation storage. Device-generated
+speech and microphone behavior depend on browser/OS features. Microphone and
+new speech callbacks were simulated in automated browser testing, and real
+recorded greeting playback was tested. Actual audio quality and natural-looking
+movement require human visual/audio review on the user's computer. The face
+remains the same single-photo rig, not a new photorealistic reconstruction.

@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {estimateClip,SpeechClock} from '../src/coverflow/local-speech.js';
+const dict=JSON.parse(fs.readFileSync(new URL('../rig/guide-pronunciation.json',import.meta.url)));
+const input="Irfan's portfolio lists an academic CGPA of 3.96 out of 4.0. He uses ASP.NET, C#, React and SQL Server.";
+const clip=estimateClip(input,dict);
+assert.equal(clip.captions.map(x=>x.text).join(' '),input);
+assert(clip.spoken.includes('three point nine six out of four point zero'));
+assert(clip.captions.some(c=>c.text.includes('3.96')));
+assert(clip.captions.some(c=>c.text.includes('4.0.')));
+assert(clip.captions.some(c=>c.text.includes('ASP.NET,')));
+for(const w of clip.words)assert(clip.spoken.slice(w[3],w[3]+w[0].length).toLowerCase()===w[0]);
+const clock=new SpeechClock(clip,0);clock.boundary(0,10);
+assert(clock.time(400)<=clip.words[1][1]);assert(clock.time(2000)>clip.words[1][1]);
+assert.equal(clock.time(60000),clip.duration);
+assert(clip.phones.every(([p,s,e])=>typeof p==='string'&&e>s));
+console.log('PASS decimal fidelity, acronym and punctuation fidelity, spoken decimal words, boundary offsets, missing callback recovery');
